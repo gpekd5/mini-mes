@@ -1,0 +1,23 @@
+package com.project.mes.workorder.infrastructure.repository;
+
+import com.project.mes.workorder.domain.entity.WorkOrder;
+import com.project.mes.workorder.domain.enums.WorkOrderStatus;
+import jakarta.persistence.LockModeType;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+import java.util.Collection;
+import java.util.Optional;
+
+public interface WorkOrderRepository extends JpaRepository<WorkOrder, Long> {
+
+    // 연관 객체의 ID와 IN 조건을 이용해 설비의 진행 중인 작업 존재 여부 확인
+    boolean existsByEquipment_IdAndStatusIn(Long equipmentId, Collection<WorkOrderStatus> statuses);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE) // 비관적 쓰기 락으로 동일 작업 지시의 동시 변경 방지
+    @Query("SELECT w FROM WorkOrder w WHERE w.id = :id") // 테이블이 아닌 Entity와 필드를 대상으로 JPQL 작성
+    Optional<WorkOrder> findByIdForUpdate(@Param("id") Long id);
+}
+
