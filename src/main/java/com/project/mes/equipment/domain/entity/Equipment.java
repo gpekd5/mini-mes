@@ -1,0 +1,29 @@
+package com.project.mes.equipment.domain.entity;
+
+import jakarta.persistence.*;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+
+@Entity
+@Table(name = "equipment")
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
+public class Equipment {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(nullable = false, unique = true, length = 30)
+    private String code;
+
+    @Column(nullable = false, length = 100)
+    private String name;
+
+    public Equipment(String code, String name) {
+        this.code = code;
+        this.name = name;
+    }
+
+}
