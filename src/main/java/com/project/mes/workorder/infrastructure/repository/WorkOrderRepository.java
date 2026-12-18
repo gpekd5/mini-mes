@@ -9,6 +9,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 
 public interface WorkOrderRepository extends JpaRepository<WorkOrder, Long> {
@@ -19,5 +20,8 @@ public interface WorkOrderRepository extends JpaRepository<WorkOrder, Long> {
     @Lock(LockModeType.PESSIMISTIC_WRITE) // 비관적 쓰기 락으로 동일 작업 지시의 동시 변경 방지
     @Query("SELECT w FROM WorkOrder w WHERE w.id = :id") // 테이블이 아닌 Entity와 필드를 대상으로 JPQL 작성
     Optional<WorkOrder> findByIdForUpdate(@Param("id") Long id);
+
+    @Query("SELECT w.id FROM WorkOrder w WHERE w.status = :status")
+    List<Long> findIdsByStatus(@Param("status") WorkOrderStatus status);
 }
 

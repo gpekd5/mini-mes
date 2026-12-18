@@ -75,8 +75,8 @@ public class WorkOrderService {
     public WorkOrderResponse updateWorkOrder(Long id, WorkOrderRequest request) {
         WorkOrder workOrder = findWorkOrderForUpdate(id);
 
-        Product product = findProduct(id);
-        Equipment equipment = findEquipment(id);
+        Product product = findProduct(request.productId());
+        Equipment equipment = findEquipment(request.equipmentId());
 
         // 영속 상태의 Entity를 변경하므로 save() 없이 변경 감지로 반영
         workOrder.update(product, equipment, request.targetQuantity(), LocalDateTime.now());
@@ -112,7 +112,7 @@ public class WorkOrderService {
 
             case PAUSED -> workOrder.pause(now);
 
-            case WAITING, COMPLETE -> throw new CustomException(WorkOrderErrorCode.INVALID_STATUS_TRANSITION);
+            case WAITING, COMPLETED -> throw new CustomException(WorkOrderErrorCode.INVALID_STATUS_TRANSITION);
         }
 
         return WorkOrderResponse.from(workOrder);

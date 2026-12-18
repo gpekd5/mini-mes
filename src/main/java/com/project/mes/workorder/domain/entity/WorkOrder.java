@@ -109,6 +109,14 @@ public class WorkOrder {
         this.updatedAt = now;
     }
 
+    public void complete(LocalDateTime now) {
+        validateStatus(WorkOrderStatus.RUNNING);
+
+        this.status = WorkOrderStatus.COMPLETED;
+        this.updatedAt = now;
+        this.completedAt = now;
+    }
+
     public void validateDeletable() {
         validateWaiting();
     }
