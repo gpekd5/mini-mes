@@ -16,6 +16,10 @@ import java.util.UUID;
         name = "production_record",
         indexes = {
                 @Index(
+                        name = "idx_production_work_order_time",
+                        columnList = "work_order_id, produced_at"
+                ),
+                @Index(
                         name = "idx_production_time",
                         columnList = "produced_at"
                 )
