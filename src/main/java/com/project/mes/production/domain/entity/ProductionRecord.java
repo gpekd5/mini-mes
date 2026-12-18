@@ -16,12 +16,8 @@ import java.util.UUID;
         name = "production_record",
         indexes = {
                 @Index(
-                        name = "idx_production_work_order_time",
-                        columnList = "work_order_id, produced_at"
-                ),
-                @Index(
-                        name = "idx_production_work_order_time",
-                        columnList = "work_order_id, produced_at"
+                        name = "idx_production_time",
+                        columnList = "produced_at"
                 )
         }
 )
@@ -37,14 +33,20 @@ public class ProductionRecord {
     @JoinColumn(name = "work_order_id", nullable = false)
     private WorkOrder workOrder;
 
+    @Column(nullable = false, unique = true, length = 50)
     private String serialNumber;
 
+    @Column(nullable = false)
     private double voltage;
 
+    @Column(nullable = false)
     private double current;
 
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 10)
     private InspectionResult inspectionResult;
 
+    @Column(nullable = false)
     private LocalDateTime producedAt;
 
     private ProductionRecord(
@@ -76,7 +78,7 @@ public class ProductionRecord {
             double voltage,
             double current
     ) {
-        boolean voltageOk = voltage >= product.getVoltageMin() && voltage <= product.getCurrentMax();
+        boolean voltageOk = voltage >= product.getVoltageMin() && voltage <= product.getVoltageMax();
 
         boolean currentOk = current >= product.getCurrentMin() && current <= product.getCurrentMax();
 
