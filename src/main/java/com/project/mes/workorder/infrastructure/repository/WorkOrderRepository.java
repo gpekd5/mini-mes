@@ -8,6 +8,7 @@ import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -23,5 +24,7 @@ public interface WorkOrderRepository extends JpaRepository<WorkOrder, Long> {
 
     @Query("SELECT w.id FROM WorkOrder w WHERE w.status = :status")
     List<Long> findIdsByStatus(@Param("status") WorkOrderStatus status);
+
+    boolean existsByEquipment_IdAndStartedAt(Long equipmentId, LocalDateTime startedAt);
 }
 
