@@ -35,6 +35,20 @@
 - [ ] Spring AI, Tool Calling, AI Agent
 - [ ] 일일 보고서 자동화
 
+## 이상 분석 실행
+
+`.env.example`을 참고해 `.env`를 설정하고, 기존 로컬 MySQL을 시작합니다. 프로젝트 루트에서 실행합니다.
+
+```bash
+python3 -m venv python/.venv
+python/.venv/bin/python -m pip install -r python/requirements.txt
+python/.venv/bin/python python/demo_data.py
+python/.venv/bin/python python/train.py python/data/training.json
+./gradlew bootRun
+```
+
+설비 모니터링에서 설비를 선택한 뒤 **수동 분석**을 실행할 수 있습니다. Python 3.9.6을 기준으로 검증했으며 학습 데이터, 모델 재생성, 검증 시나리오는 [이상 분석 문서](docs/ANALYSIS.md)에 정리했습니다.
+
 ## Development Rules
 
 - [Code Convention](docs/CODE_CONVENTION.md)

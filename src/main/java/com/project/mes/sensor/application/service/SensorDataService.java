@@ -12,6 +12,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.Comparator;
 import java.util.List;
 
@@ -41,5 +42,19 @@ public class SensorDataService {
                 .map(SensorDataResponse::from)
                 .toList();
 
+    }
+    public List<SensorDataResponse> getSensorData(Long equipmentId, LocalDateTime from, LocalDateTime to) {
+        return sensorDataRepository.findByEquipment_IdAndMeasuredAtBetweenOrderByMeasuredAtAscIdAsc(
+                        equipmentId, from, to
+                ).stream()
+                .map(SensorDataResponse::from)
+                .toList();
+    }
+
+    public List<SensorDataResponse> getPendingAnalysisData(Long equipmentId, LocalDateTime asOf, int limit) {
+        return sensorDataRepository.findPendingAnalysis(equipmentId, asOf, PageRequest.of(0, limit))
+                .stream()
+                .map(SensorDataResponse::from)
+                .toList();
     }
 }

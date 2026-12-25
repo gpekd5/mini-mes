@@ -4,10 +4,10 @@ const REFRESH_INTERVAL = 3000;
 const charts = {};
 // SimulationDataGenerator의 센서 정상 데이터 생성 범위와 동일하게 설정한다.
 const sensorFields = [
-  {key: "motorCurrent", color: "#2463a9", digits: 2, lsl: 4.5, usl: 5.5},
-  {key: "vibration", color: "#168479", digits: 2, lsl: 1.0, usl: 2.0},
-  {key: "airPressure", color: "#7958b5", digits: 3, lsl: 0.55, usl: 0.65},
-  {key: "temperature", color: "#c67832", digits: 1, lsl: 35.0, usl: 45.0}
+  {key: "motorCurrent", label: "모터 전류", unit: "A", color: "#2463a9", digits: 2, lsl: 4.5, usl: 5.5},
+  {key: "vibration", label: "진동", unit: "mm/s", color: "#168479", digits: 2, lsl: 1.0, usl: 2.0},
+  {key: "airPressure", label: "공압", unit: "MPa", color: "#7958b5", digits: 3, lsl: 0.55, usl: 0.65},
+  {key: "temperature", label: "온도", unit: "°C", color: "#c67832", digits: 1, lsl: 35.0, usl: 45.0}
 ];
 
 // Chart.js의 그리기 훅을 이용해 갱신할 때마다 정상 범위와 기준선을 다시 그린다.
@@ -57,6 +57,9 @@ let editingId = null;
 let busy = false;
 let refreshPromise = null;
 let refreshPending = false;
+let analysisRunning = false;
+let analysisReadVersion = 0;
+let displayedAnalysis = null;
 
 const byId = id => document.getElementById(id);
 const formatNumber = value => Number(value).toLocaleString("ko-KR");
@@ -439,6 +442,117 @@ function generateHistory() {
   }
 }
 
+const trendLabels = {INCREASING: "증가", DECREASING: "감소", FLAT: "유지"};
+const formatRate = value => value == null ? "—" : value.toFixed(2);
+const anomalyLabel = value => value ? "이상" : "정상";
+
+function formatEventCount(period) {
+  return period.rawEventCount || period.observedHours > 0 ? period.rawEventCount : "—";
+}
+
+function appendAnalysisRow(body, cells) {
+  const row = document.createElement("tr");
+  row.append(...cells.map(value => element("td", value)));
+  body.append(row);
+}
+
+function renderAnalysis(snapshot, equipmentId) {
+  const content = byId("analysisContent");
+  if (!snapshot) {
+    displayedAnalysis = null;
+    content.hidden = true;
+    byId("analysisMessage").textContent = "저장된 분석 결과가 없습니다.";
+    return;
+  }
+
+  const displayKey = equipmentId + ":" + snapshot.analyzedAt;
+  if (displayKey === displayedAnalysis) {
+    return;
+  }
+  displayedAnalysis = displayKey;
+  const result = snapshot.result;
+  byId("analysisMessage").textContent = formatDateTime(snapshot.analyzedAt)
+    + " · " + formatNumber(result.sampleCount) + "건 분석"
+    + (result.sampleCount > result.anomalies.length ? " · 최근 판정 " + result.anomalies.length + "건 표시" : "");
+  const {rule, ml} = result.comparison;
+  byId("analysisComparison").textContent =
+    `실제 이상 ${rule.truePositive + rule.falseNegative}건 · 규칙 이상 ${rule.truePositive + rule.falsePositive}건`
+    + ` (오탐 ${rule.falsePositive}, 미탐 ${rule.falseNegative}) · ML 이상 ${ml.truePositive + ml.falsePositive}건`
+    + ` (오탐 ${ml.falsePositive}, 미탐 ${ml.falseNegative})`;
+
+  const conditionRows = byId("conditionRows");
+  conditionRows.replaceChildren();
+  for (const field of sensorFields) {
+    const {trend, frequency} = result.conditions[field.key];
+    const {recent, previous, increasePercent} = frequency;
+    const slope = trend.direction
+      ? `${trendLabels[trend.direction]} · ${trend.slopePerDay.toFixed(field.digits + 2)} ${field.unit}/일 · R² ${trend.rSquared.toFixed(2)}`
+      : "관측일 부족";
+    const forecast = trend.estimatedAt
+      ? `${formatDateTime(trend.estimatedAt)} · ${trend.estimatedLimit === "LOWER" ? "하한" : "상한"}`
+      : "—";
+    appendAnalysisRow(conditionRows, [
+      field.label, slope, forecast,
+      `${formatEventCount(recent)} / ${formatEventCount(previous)}`,
+      `${formatRate(recent.eventsPerHour)} / ${formatRate(previous.eventsPerHour)}`,
+      increasePercent == null ? "—" : `${increasePercent.toFixed(1)}%`
+    ]);
+  }
+
+  const anomalyRows = byId("anomalyRows");
+  anomalyRows.replaceChildren();
+  for (const anomaly of result.anomalies.slice().reverse()) {
+    const ruleSensors = sensorFields.filter(field => anomaly.ruleSensors.includes(field.key)).map(field => field.label);
+    appendAnalysisRow(anomalyRows, [
+      anomaly.sensorDataId, formatDateTime(anomaly.measuredAt), anomalyLabel(anomaly.actualAnomaly),
+      ruleSensors.length ? `이상 (${ruleSensors.join(", ")})` : anomalyLabel(anomaly.ruleAnomaly),
+      anomalyLabel(anomaly.mlAnomaly), anomaly.anomalyScore.toFixed(4)
+    ]);
+  }
+  content.hidden = false;
+}
+
+async function loadLatestAnalysis() {
+  const equipmentId = byId("sensorEquipment").value;
+  byId("analyzeButton").disabled = !equipmentId || analysisRunning;
+  if (!equipmentId) {
+    return;
+  }
+  const version = ++analysisReadVersion;
+  const snapshot = await request("/analyses?equipmentId=" + equipmentId);
+  // 이전 설비의 조회나 이전 요청이 늦게 끝나도 현재 화면을 덮어쓰지 않는다.
+  if (version === analysisReadVersion && currentPage === "monitoring" && equipmentId === byId("sensorEquipment").value) {
+    renderAnalysis(snapshot, equipmentId);
+  }
+}
+
+async function analyzeEquipment() {
+  const equipmentId = byId("sensorEquipment").value;
+  if (!equipmentId || analysisRunning) {
+    return;
+  }
+
+  analysisRunning = true;
+  byId("analyzeButton").disabled = true;
+  const message = byId("manualAnalysisMessage");
+  message.hidden = false;
+  message.textContent = "분석 중입니다.";
+  try {
+    await request("/analyses", "POST", {equipmentId: Number(equipmentId)});
+    if (equipmentId === byId("sensorEquipment").value) {
+      message.textContent = "분석 결과가 저장되었습니다.";
+      await loadLatestAnalysis();
+    }
+  } catch (error) {
+    if (equipmentId === byId("sensorEquipment").value) {
+      message.textContent = error.message;
+    }
+  } finally {
+    analysisRunning = false;
+    byId("analyzeButton").disabled = !byId("sensorEquipment").value;
+  }
+}
+
 // allSettled()를 사용하면 한 API가 실패해도 다른 화면 데이터는 갱신할 수 있다.
 async function refreshPage() {
   const errors = [];
@@ -454,7 +568,7 @@ async function refreshPage() {
   if (currentPage === "production") {
     jobs.push(loadWorkOrders(), loadProductionRecords());
   } else if (currentPage === "monitoring") {
-    jobs.push(loadSensorCharts());
+    jobs.push(loadSensorCharts(), loadLatestAnalysis());
   }
 
   const results = await Promise.allSettled(jobs);
@@ -527,7 +641,13 @@ byId("productFilter").addEventListener("change", () => {
   emptyTable(byId("recordRows"), 8, "조회 중");
   refresh();
 });
+byId("analyzeButton").addEventListener("click", analyzeEquipment);
 byId("sensorEquipment").addEventListener("change", () => {
+  analysisReadVersion++;
+  displayedAnalysis = null;
+  byId("analysisContent").hidden = true;
+  byId("analysisMessage").textContent = "최근 분석 조회 중";
+  byId("manualAnalysisMessage").hidden = true;
   clearSensorCharts();
   byId("sensorStatus").replaceChildren();
   byId("sensorMessage").textContent = "조회 중";

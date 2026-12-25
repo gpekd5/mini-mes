@@ -89,6 +89,32 @@
         <article class="card"><div class="chart-heading"><h2>공압 (MPa)</h2><strong id="airPressureValue">—</strong></div><div class="chart-area"><canvas id="airPressureChart" aria-label="공압 그래프"></canvas></div></article>
         <article class="card"><div class="chart-heading"><h2>온도 (°C)</h2><strong id="temperatureValue">—</strong></div><div class="chart-area"><canvas id="temperatureChart" aria-label="온도 그래프"></canvas></div></article>
       </div>
+      <article class="card analysis-panel" aria-labelledby="analysisTitle">
+        <div class="section-heading">
+          <h2 id="analysisTitle">최근 이상 분석</h2>
+          <button id="analyzeButton" class="button secondary" type="button" disabled>수동 분석</button>
+        </div>
+        <p id="analysisMessage" class="muted">설비를 선택하면 최근 분석을 조회합니다.</p>
+        <p id="manualAnalysisMessage" role="status" hidden></p>
+        <div id="analysisContent" hidden>
+          <p id="analysisComparison"></p>
+          <h3>최근 7일 센서 상태</h3>
+          <p class="muted">한계 도달 시각은 현재 추세 유지 조건의 추정입니다. 사건 수는 원본 관측을, 시간당 빈도는 10초 단위 비교를 기준으로 합니다.</p>
+          <div class="table-wrap">
+            <table aria-label="센서별 추세와 반복 이상">
+              <thead><tr><th>센서</th><th>일별 변화량</th><th>예상 한계 도달</th><th>최근 / 이전 7일 사건</th><th>최근 / 이전 시간당 빈도</th><th>빈도 증가율</th></tr></thead>
+              <tbody id="conditionRows"></tbody>
+            </table>
+          </div>
+          <h3>측정값별 판정</h3>
+          <div class="table-wrap">
+            <table aria-label="측정 데이터의 가상 정답 및 이상 판정">
+              <thead><tr><th>측정 ID</th><th>측정 시각</th><th>실제 이상 (가상)</th><th>규칙 판정</th><th>ML 판정</th><th>ML 이상 점수</th></tr></thead>
+              <tbody id="anomalyRows"></tbody>
+            </table>
+          </div>
+        </div>
+      </article>
     </section>
     <section id="assistant" class="page" hidden><article class="card placeholder"><h2>AI Assistant</h2><p class="muted">추후 구현 예정입니다.</p></article></section>
     <section id="reports" class="page" hidden><article class="card placeholder"><h2>보고서</h2><p class="muted">추후 구현 예정입니다.</p></article></section>

@@ -67,8 +67,12 @@ COMPLETED 상태는 목표 생산량 도달 시 자동으로 변경한다.
 
 | Method | URI | 설명 |
 |---|---|---|
-| POST | /analyses | 설비 데이터 분석 실행 |
-| GET | /analyses | 이상 탐지 결과 조회 |
+| POST | /analyses | 본문의 `equipmentId`로 최근 측정 최대 100건 분석 및 저장 |
+| GET | /analyses?equipmentId={id} | 설비의 최근 저장 분석 조회 |
+
+POST는 기존 센서 통계와 함께 측정별 판정(`anomalies`), 가상 정답과의 비교(`comparison`), 센서별 추세 및 발생 빈도(`conditions`)를 반환한다. 같은 설비에서 수동·자동 분석이 진행 중이면 409 `ANALYSIS_IN_PROGRESS`, 분석할 데이터가 없으면 404 `NO_SENSOR_DATA`를 반환한다.
+
+GET의 `data`는 `analyzedAt`과 `result`를 포함한다. `result.anomalies`에는 해당 분석의 최신 판정 최대 100건이 포함되고 비교 건수는 해당 분석의 전체 표본을 기준으로 한다. 아직 분석하지 않은 설비의 `data`는 `null`이다.
 
 ## 9. AI Assistant
 

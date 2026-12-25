@@ -1,5 +1,6 @@
 package com.project.mes.analysis.infrastructure.python;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
 import com.project.mes.analysis.application.dto.SensorSample;
 import com.project.mes.analysis.domain.exception.AnalysisErrorCode;
 import com.project.mes.analysis.presentation.response.AnalysisResponse;
@@ -14,6 +15,7 @@ import tools.jackson.databind.json.JsonMapper;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 
@@ -37,7 +39,9 @@ public class PythonAnalysisRunner {
         this.scriptPath = scriptPath;
     }
 
-    public AnalysisResponse run(Long equipmentId, List<SensorSample> samples) {
+    public AnalysisResponse run(
+            Long equipmentId, List<SensorSample> samples, List<SensorSample> historySamples, LocalDateTime asOf
+    ) {
         Path input = null;
         Path output = null;
         Process process = null;
@@ -45,7 +49,7 @@ public class PythonAnalysisRunner {
         try {
             input = Files.createTempFile("mini-mes-analysis-input-", ".json");
             output = Files.createTempFile("mini-mes-analysis-output-", ".json");
-            jsonMapper.writeValue(input.toFile(), new PythonInput(equipmentId, samples));
+            jsonMapper.writeValue(input.toFile(), new PythonInput(equipmentId, samples, historySamples, asOf));
 
             // 표준 입출력을 파일에 연결해 파이프가 가득 차도 종료 대기가 막히지 않도록 한다.
             process = new ProcessBuilder(executable, scriptPath)
@@ -108,6 +112,12 @@ public class PythonAnalysisRunner {
         }
     }
 
-    private record PythonInput(Long equipmentId, List<SensorSample> samples) {
+    private record PythonInput(
+            Long equipmentId,
+            List<SensorSample> samples,
+            List<SensorSample> historySamples,
+            @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "uuuu-MM-dd'T'HH:mm:ss.SSSSSS")
+            LocalDateTime asOf
+    ) {
     }
 }

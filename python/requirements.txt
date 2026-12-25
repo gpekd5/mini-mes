@@ -1,1 +1,1 @@
-# 현재는 Python 표준 라이브러리만 사용
+scikit-learn==1.6.1

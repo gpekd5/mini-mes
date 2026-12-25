@@ -9,6 +9,7 @@ erDiagram
     work_order ||--o{ production_record : produces
     equipment ||--o{ sensor_data : generates
     sensor_data ||--o| anomaly_result : analyzed
+    equipment ||--o| analysis_snapshot : latest_analysis
 
     product {
         BIGINT id PK
@@ -68,6 +69,12 @@ erDiagram
         DATETIME analyzed_at
     }
 
+    analysis_snapshot {
+        BIGINT equipment_id PK, FK
+        DATETIME analyzed_at
+        LONGTEXT result_json
+    }
+
     daily_report {
         BIGINT id PK
         DATE report_date
@@ -86,7 +93,8 @@ erDiagram
 | work_order | 작업 지시 및 생산 상태 |
 | production_record | 생산 및 검사 이력 |
 | sensor_data | 설비 센서 측정 데이터 |
-| anomaly_result | 규칙 기반 및 ML 기반 이상 탐지 결과 |
+| anomaly_result | 측정별 규칙 및 ML 판정 결과, 측정 ID 기준 갱신 |
+| analysis_snapshot | 설비별 최근 분석의 통계, 비교, 상태 집계 및 조회용 최근 판정 |
 | daily_report | 일반 및 AI 일일 보고서 |
 
 ## 3. 연관관계
