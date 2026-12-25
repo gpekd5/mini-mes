@@ -21,3 +21,9 @@ spring:
 logging:
   level:
     org.hibernate.SQL: DEBUG
+
+analysis:
+  python:
+    # 프로젝트 루트에서 실행하는 기본 경로이며 환경별로 재설정할 수 있다.
+    executable: ${ANALYSIS_PYTHON_EXECUTABLE:python/.venv/bin/python}
+    script-path: ${ANALYSIS_PYTHON_SCRIPT_PATH:python/analyze.py}
